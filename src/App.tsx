@@ -26,6 +26,7 @@ import { TransitBillingView } from './components/TransitBillingView';
 import { IpfsStorageView } from './components/IpfsStorageView';
 import { RelayPacketsView } from './components/RelayPacketsView';
 import { DiagnosticModal } from './components/DiagnosticModal';
+import { WelcomeModal } from './components/WelcomeModal';
 import { setAudioEnabled, getAudioEnabled, playRadioChirp, playPacketBurstSound } from './utils/audio';
 
 export default function App() {
@@ -42,6 +43,9 @@ export default function App() {
   const [audioActive, setAudioActive] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [showDiagnostics, setShowDiagnostics] = useState<boolean>(false);
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => {
+    return localStorage.getItem('sovereign_mesh_welcome_dismissed') !== 'true';
+  });
 
   const localNode = nodes.find((n) => n.isLocalHostNode) || nodes[0];
 
@@ -143,8 +147,12 @@ export default function App() {
         toggleNodeService();
       } else if (e.key === 'm' || e.key === 'M') {
         toggleAudio();
+      } else if (e.key === '?' || e.key === 'h' || e.key === 'H') {
+        setShowWelcome(true);
+        playRadioChirp(700, 0.04);
       } else if (e.key === 'Escape') {
         setShowDiagnostics(false);
+        setShowWelcome(false);
       }
     };
 
@@ -250,6 +258,56 @@ export default function App() {
     }));
   }, []);
 
+  const handleApplyRebalance = useCallback(
+    (linkId: string, newCost: number, rationale?: string) => {
+      setLinks((prev) =>
+        prev.map((link) => {
+          if (link.id !== linkId) return link;
+          // When Babel inflates metric cost, traffic shifts to alternate path, reducing loss!
+          const mitigatedLoss = Math.max(0.15, Number((link.lossRatePercent * 0.3).toFixed(2)));
+          const improvedQuality = Math.min(0.97, Number((link.quality + 0.12).toFixed(2)));
+          return {
+            ...link,
+            babelCost: newCost,
+            isRebalanced: true,
+            rebalanceNotes: rationale || `Metric penalized to ${newCost} to divert transit multihop`,
+            lossRatePercent: mitigatedLoss,
+            quality: improvedQuality,
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const handleResetAllMetrics = useCallback(() => {
+    setLinks((prev) =>
+      prev.map((link) => ({
+        ...link,
+        babelCost: link.baseBabelCost || 96,
+        isRebalanced: false,
+        rebalanceNotes: undefined,
+        // Restore standard initial loss if it was mitigated or spiked
+        lossRatePercent: link.id === 'link-6' ? 1.5 : link.id === 'link-5' ? 1.2 : link.id === 'link-8' ? 1.1 : link.lossRatePercent,
+      }))
+    );
+  }, []);
+
+  const handleInjectTestLoss = useCallback((linkId: string, lossPercent: number) => {
+    setLinks((prev) =>
+      prev.map((link) =>
+        link.id === linkId
+          ? {
+              ...link,
+              lossRatePercent: lossPercent,
+              quality: Math.max(0.4, Number((link.quality - 0.25).toFixed(2))),
+              isRebalanced: false,
+            }
+          : link
+      )
+    );
+  }, []);
+
   return (
     <div className="flex flex-col w-screen h-screen bg-[#070B12] text-[#F8FAFC] overflow-hidden select-none font-['Plus_Jakarta_Sans',sans-serif]">
       {/* PC Top Navigation Status Header */}
@@ -263,6 +321,7 @@ export default function App() {
         onToggleAudio={toggleAudio}
         onToggleFullscreen={toggleFullscreen}
         onOpenDiagnostics={() => setShowDiagnostics(true)}
+        onOpenWelcome={() => setShowWelcome(true)}
       />
 
       {/* Main Workstation Body: Sidebar + Dynamic Workspace Canvas */}
@@ -273,6 +332,7 @@ export default function App() {
           onSelectTab={setCurrentTab}
           nodeCount={nodes.length}
           linkCount={links.length}
+          onOpenWelcome={() => setShowWelcome(true)}
         />
 
         {/* Primary Viewport Area */}
@@ -310,6 +370,9 @@ export default function App() {
               onSelectNode={setSelectedNodeId}
               onAnnounceRoutes={handleAnnounceRoutes}
               onAddPeerLink={handleAddPeerLink}
+              onApplyRebalance={handleApplyRebalance}
+              onResetAllMetrics={handleResetAllMetrics}
+              onInjectTestLoss={handleInjectTestLoss}
             />
           )}
 
@@ -350,6 +413,18 @@ export default function App() {
         <DiagnosticModal
           localNode={localNode}
           onClose={() => setShowDiagnostics(false)}
+        />
+      )}
+
+      {/* PC Station Welcome & Quick Intro Modal */}
+      {showWelcome && (
+        <WelcomeModal
+          localNode={localNode}
+          onClose={() => setShowWelcome(false)}
+          onNavigateTab={(tab) => {
+            setCurrentTab(tab);
+            setShowWelcome(false);
+          }}
         />
       )}
     </div>

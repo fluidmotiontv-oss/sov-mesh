@@ -130,6 +130,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: '5745 MHz (Ch 149)',
     latencyMs: 12.4,
+    baseBabelCost: 96,
+    babelCost: 96,
   },
   {
     id: 'link-2',
@@ -142,6 +144,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: 'UDP / 51820 Encrypted',
     latencyMs: 4.8,
+    baseBabelCost: 64,
+    babelCost: 64,
   },
   {
     id: 'link-3',
@@ -154,6 +158,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: 'Direct SFP+ 10Gb Fiber',
     latencyMs: 6.2,
+    baseBabelCost: 48,
+    babelCost: 48,
   },
   {
     id: 'link-4',
@@ -166,6 +172,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: '5200 MHz (Ch 40)',
     latencyMs: 24.6,
+    baseBabelCost: 112,
+    babelCost: 112,
   },
   {
     id: 'link-5',
@@ -178,6 +186,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: '868.1 MHz SF7 BW125',
     latencyMs: 48.0,
+    baseBabelCost: 240,
+    babelCost: 240,
   },
   {
     id: 'link-6',
@@ -190,6 +200,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: '2437 MHz (Ch 6)',
     latencyMs: 31.5,
+    baseBabelCost: 128,
+    babelCost: 128,
   },
   {
     id: 'link-7',
@@ -202,6 +214,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: 'UDP / 51821 WireGuard',
     latencyMs: 14.1,
+    baseBabelCost: 80,
+    babelCost: 80,
   },
   {
     id: 'link-8',
@@ -214,6 +228,8 @@ export const INITIAL_LINKS: MeshLink[] = [
     isEncrypted: true,
     channelFreq: '868.3 MHz SF8 BW250',
     latencyMs: 41.2,
+    baseBabelCost: 220,
+    babelCost: 220,
   },
 ];
 

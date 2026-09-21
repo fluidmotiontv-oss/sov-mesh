@@ -1,6 +1,6 @@
 {
   "name": "Sovereign Mesh",
-  "description": "PC Desktop workstation for Sovereign ISP Mesh Node with dynamic Mesh Health Map, color-coded latency and packet loss heatmap, Babel routing, decentralized DNS, bandwidth transit accounting, and 3D WebGL mesh topology.",
+  "description": "PC Desktop workstation for Sovereign ISP Mesh Node with automated Babel route rebalancing, dynamic Mesh Health Map, packet loss and latency heatmaps, decentralized DNS, bandwidth transit accounting, and 3D WebGL mesh topology.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

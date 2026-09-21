@@ -10,9 +10,12 @@ import {
   Activity, 
   Sliders,
   CheckCircle,
-  ExternalLink
+  ExternalLink,
+  Zap,
+  AlertTriangle
 } from 'lucide-react';
 import { playRadioChirp } from '../utils/audio';
+import { RouteRebalancer } from './RouteRebalancer';
 
 interface RoutingPeersViewProps {
   nodes: MeshNode[];
@@ -21,6 +24,9 @@ interface RoutingPeersViewProps {
   onSelectNode: (nodeId: string) => void;
   onAnnounceRoutes: () => void;
   onAddPeerLink: (source: string, target: string, protocol: string, throughput: number) => void;
+  onApplyRebalance: (linkId: string, newCost: number, rationale?: string) => void;
+  onResetAllMetrics: () => void;
+  onInjectTestLoss?: (linkId: string, lossPercent: number) => void;
 }
 
 export const RoutingPeersView: React.FC<RoutingPeersViewProps> = ({
@@ -30,6 +36,9 @@ export const RoutingPeersView: React.FC<RoutingPeersViewProps> = ({
   onSelectNode,
   onAnnounceRoutes,
   onAddPeerLink,
+  onApplyRebalance,
+  onResetAllMetrics,
+  onInjectTestLoss,
 }) => {
   const [isAnnouncing, setIsAnnouncing] = useState(false);
   const [filterRole, setFilterRole] = useState<string>('ALL');
@@ -119,17 +128,36 @@ export const RoutingPeersView: React.FC<RoutingPeersViewProps> = ({
           </div>
 
           <div className="p-3 rounded-xl bg-[#070B12] border border-slate-800">
-            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">Average ETX</div>
-            <div className="text-lg font-bold text-emerald-400 font-mono mt-0.5">1.11</div>
-            <div className="text-[10px] text-slate-400">Optimal (≤ 1.25)</div>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">Rebalanced Routes</div>
+            <div className="text-lg font-bold text-emerald-400 font-mono mt-0.5">
+              {links.filter((l) => l.isRebalanced).length} / {links.length}
+            </div>
+            <div className="text-[10px] text-cyan-400">
+              {links.filter((l) => l.isRebalanced).length > 0 ? 'Babel Costs Tuned' : 'Base Factory Costs'}
+            </div>
           </div>
 
           <div className="p-3 rounded-xl bg-[#070B12] border border-slate-800">
-            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">Packet Loss</div>
-            <div className="text-lg font-bold text-white font-mono mt-0.5">0.42%</div>
-            <div className="text-[10px] text-emerald-400">Sub-1% Loss</div>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">Avg Packet Loss</div>
+            <div className="text-lg font-bold text-white font-mono mt-0.5">
+              {(links.reduce((acc, l) => acc + l.lossRatePercent, 0) / Math.max(1, links.length)).toFixed(2)}%
+            </div>
+            <div className="text-[10px] text-emerald-400">
+              {links.some((l) => l.lossRatePercent > 1.0) ? 'Degradation Detected' : 'Sub-1% Optimal'}
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* Automated Route Rebalancer Section */}
+      <div className="mb-6">
+        <RouteRebalancer
+          nodes={nodes}
+          links={links}
+          onApplyRebalance={onApplyRebalance}
+          onResetAllMetrics={onResetAllMetrics}
+          onInjectTestLoss={onInjectTestLoss}
+        />
       </div>
 
       {/* Main Grid: Peer Nodes & Active Physical/Virtual Links */}
@@ -255,9 +283,21 @@ export const RoutingPeersView: React.FC<RoutingPeersViewProps> = ({
                       <span>{dstNode?.name || link.target}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-cyan-300">
-                      <Lock className="w-3 h-3 text-emerald-400" />
-                      <span>{link.protocol}</span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {link.isRebalanced && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-bold">
+                          REBALANCED
+                        </span>
+                      )}
+                      {link.lossRatePercent > 1.0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono font-bold animate-pulse">
+                          LOSS ALERT
+                        </span>
+                      )}
+                      <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-cyan-300">
+                        <Lock className="w-3 h-3 text-emerald-400" />
+                        <span>{link.protocol}</span>
+                      </div>
                     </div>
                   </div>
 
@@ -275,11 +315,33 @@ export const RoutingPeersView: React.FC<RoutingPeersViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-slate-800/60">
-                    <span>{link.throughputMbps} Mbps Max Rate</span>
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-slate-800/60 flex-wrap gap-1">
+                    <span className="flex items-center gap-1">
+                      <Zap className="w-3 h-3 text-cyan-400" />
+                      <strong className={link.isRebalanced ? 'text-emerald-400' : 'text-slate-300'}>
+                        Babel Cost: {link.babelCost || link.baseBabelCost || 96}
+                      </strong>
+                    </span>
                     <span className="text-slate-500">{link.channelFreq || '802.11s Mesh'}</span>
-                    <span className="text-emerald-400">{link.lossRatePercent}% Loss</span>
+                    <span
+                      className={
+                        link.lossRatePercent > 1.0
+                          ? 'text-rose-400 font-bold'
+                          : link.lossRatePercent > 0.5
+                          ? 'text-amber-400'
+                          : 'text-emerald-400'
+                      }
+                    >
+                      {link.lossRatePercent}% Loss
+                    </span>
                   </div>
+
+                  {link.rebalanceNotes && (
+                    <div className="text-[10px] text-slate-400 bg-[#070B12] p-1.5 rounded border border-slate-800 font-mono">
+                      <span className="text-cyan-400 font-bold">Policy: </span>
+                      {link.rebalanceNotes}
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -83,6 +83,25 @@ export interface MeshLink {
   isEncrypted: boolean;
   channelFreq?: string;
   latencyMs?: number;
+  babelCost?: number;
+  baseBabelCost?: number;
+  isRebalanced?: boolean;
+  rebalanceNotes?: string;
+}
+
+export interface RouteRebalanceSuggestion {
+  linkId: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+  currentLossPercent: number;
+  thresholdPercent: number;
+  currentCost: number;
+  suggestedCost: number;
+  costDelta: number;
+  alternatePath?: string;
+  rationale: string;
+  projectedLossReduction: string;
+  severity: 'WARNING' | 'CRITICAL';
 }
 
 export interface DnsRecord {

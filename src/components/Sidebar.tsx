@@ -11,7 +11,8 @@ import {
   ShieldCheck, 
   Wifi, 
   Cpu,
-  Activity
+  Activity,
+  HelpCircle
 } from 'lucide-react';
 import { playRadioChirp } from '../utils/audio';
 
@@ -20,6 +21,7 @@ interface SidebarProps {
   onSelectTab: (tab: AppTab) => void;
   nodeCount: number;
   linkCount: number;
+  onOpenWelcome?: () => void;
 }
 
 interface NavItem {
@@ -97,6 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   nodeCount,
   linkCount,
+  onOpenWelcome,
 }) => {
   return (
     <aside
@@ -150,6 +153,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Bottom Interface Status Panel */}
       <div className="p-4 border-t border-slate-800/80 bg-[#070B12]/80">
+        {onOpenWelcome && (
+          <button
+            id="sidebar-welcome-guide-btn"
+            onClick={onOpenWelcome}
+            className="w-full mb-3 p-2 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 text-cyan-300 hover:text-white transition flex items-center justify-between text-xs font-mono group"
+          >
+            <span className="flex items-center gap-1.5">
+              <HelpCircle className="w-3.5 h-3.5 text-cyan-400 group-hover:scale-110 transition-transform" />
+              <span className="font-bold">Welcome & Quick Guide</span>
+            </span>
+            <span className="text-[10px] text-slate-500 uppercase">Intro</span>
+          </button>
+        )}
+
         <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono mb-2 flex items-center justify-between">
           <span>Active Interfaces</span>
           <span className="text-emerald-400 flex items-center gap-1">

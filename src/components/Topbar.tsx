@@ -13,7 +13,8 @@ import {
   Activity, 
   ShieldCheck, 
   Settings2,
-  HardDrive
+  HardDrive,
+  HelpCircle
 } from 'lucide-react';
 import { playRadioChirp } from '../utils/audio';
 
@@ -27,6 +28,7 @@ interface TopbarProps {
   onToggleAudio: () => void;
   onToggleFullscreen: () => void;
   onOpenDiagnostics: () => void;
+  onOpenWelcome: () => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -39,6 +41,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   onToggleAudio,
   onToggleFullscreen,
   onOpenDiagnostics,
+  onOpenWelcome,
 }) => {
   const txMbps = (localNode.txRateKbps / 1000).toFixed(1);
   const rxMbps = (localNode.rxRateKbps / 1000).toFixed(1);
@@ -120,6 +123,17 @@ export const Topbar: React.FC<TopbarProps> = ({
           <span className="text-white font-extrabold">{transitAccount.balanceCredits.toFixed(2)}</span>
           <span className="text-[10px] text-amber-400">MESH-CR</span>
         </div>
+
+        {/* Welcome & Intro Guide Trigger */}
+        <button
+          id="welcome-guide-btn"
+          onClick={onOpenWelcome}
+          title="Station Welcome & Quick Intro Guide"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 hover:text-cyan-200 transition text-xs font-mono font-bold"
+        >
+          <HelpCircle className="w-4 h-4 text-cyan-400" />
+          <span className="hidden md:inline">INTRO</span>
+        </button>
 
         {/* Diagnostics Modal Trigger */}
         <button
